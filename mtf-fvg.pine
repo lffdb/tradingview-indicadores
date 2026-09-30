@@ -1,5 +1,5 @@
 //@version=6
-indicator("MTF FVG + iFVG", overlay=true, max_boxes_count=500, max_labels_count=500)
+indicator("FVG Multi Time Frame", overlay=true, max_boxes_count=500, max_labels_count=500)
 
 //====================================================
 // TIMEFRAMES
