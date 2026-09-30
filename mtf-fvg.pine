@@ -269,46 +269,46 @@ f_detectFVG() =>
     bool bearish = high < low[2]
 
     float top = bullish ? low : bearish ? low[2] : na
-
     float bottom = bullish ? high[2] : bearish ? high : na
 
+    int startTime = bullish or bearish ? time[2] : na
     int eventTime = bullish or bearish ? time : na
 
-    [bullish, bearish, top, bottom, eventTime]
+    [bullish, bearish, top, bottom, startTime, eventTime]
 
 //====================================================
 // SECURITY DATA
 //====================================================
 
-[bull1, bear1, top1, bottom1, event1] = request.security(
+[bull1, bear1, top1, bottom1, start1, event1] = request.security(
      syminfo.tickerid,
      tf1 == "" ? timeframe.period : tf1,
      f_detectFVG(),
      lookahead=barmerge.lookahead_off
      )
 
-[bull2, bear2, top2, bottom2, event2] = request.security(
+[bull2, bear2, top2, bottom2, start2, event2] = request.security(
      syminfo.tickerid,
      tf2,
      f_detectFVG(),
      lookahead=barmerge.lookahead_off
      )
 
-[bull3, bear3, top3, bottom3, event3] = request.security(
+[bull3, bear3, top3, bottom3, start3, event3] = request.security(
      syminfo.tickerid,
      tf3,
      f_detectFVG(),
      lookahead=barmerge.lookahead_off
      )
 
-[bull4, bear4, top4, bottom4, event4] = request.security(
+[bull4, bear4, top4, bottom4, start4, event4] = request.security(
      syminfo.tickerid,
      tf4,
      f_detectFVG(),
      lookahead=barmerge.lookahead_off
      )
 
-[bull5, bear5, top5, bottom5, event5] = request.security(
+[bull5, bear5, top5, bottom5, start5, event5] = request.security(
      syminfo.tickerid,
      tf5,
      f_detectFVG(),
@@ -349,48 +349,69 @@ f_createBox(
      bool bullish,
      float top,
      float bottom,
+     int startTime,
      string tfName,
      string fvgText,
      string ifvgText) =>
 
-    int rightBars = extendBoxes ? 500 : boxLength
+    // Tempo do candle atual
+    int currentTime = time
+
+    // Quantidade de tempo que a caixa ficará aberta
+    int tfSeconds = timeframe.in_seconds(timeframe.period)
+
+    int duration = extendBoxes ? 500 * tfSeconds * 1000 : boxLength * tfSeconds * 1000
+
+    // Final da caixa
+    int endTime = currentTime + duration
 
     color bgColor = bullish ? fvgBullColor : fvgBearColor
     color borderColor = bullish ? bullBorder : bearBorder
 
-    // Cria a caixa
+    //================================================
+    // CAIXA
+    //================================================
+
     box newBox = box.new(
-         left=bar_index,
+         left=startTime,
          top=top,
-         right=bar_index + rightBars,
+         right=endTime,
          bottom=bottom,
+         xloc=xloc.bar_time,
          bgcolor=bgColor,
          border_color=showBorder ? borderColor : color.new(borderColor, 100),
          border_width=borderWidth
          )
 
+    //================================================
+    // LABEL
+    //================================================
+
     label newLabel = na
 
     if showLabels
 
-        // Centro vertical da zona
         float middlePrice = (top + bottom) / 2.0
 
-        // Posição no lado direito da caixa
-        int labelX = bar_index + rightBars - 2
+        // Label um pouco antes da extremidade direita
+        int labelTime = endTime - (2 * tfSeconds * 1000)
 
         newLabel := label.new(
-             x=labelX,
+             x=labelTime,
              y=middlePrice,
              text=fvgText,
-             xloc=xloc.bar_index,
+             xloc=xloc.bar_time,
              yloc=yloc.price,
              style=label.style_none,
              color=color.new(bgColor, 100),
-             textcolor=color.new(bgColor, 0),
+             textcolor=bullish ? color.rgb(0, 150, 110) : color.rgb(190, 45, 55),
              size=size.small,
              textalign=text.align_right
              )
+
+    //================================================
+    // ARRAYS
+    //================================================
 
     array.push(boxes, newBox)
     array.push(labels, newLabel)
@@ -414,6 +435,7 @@ if enableTF1 and newEvent1 and f_allowedTF(realTF1)
              bull1,
              top1,
              bottom1,
+             start1,
              "TF1",
              tf1BullText,
              tf1IFVGText
@@ -428,11 +450,13 @@ if enableTF1 and newEvent1 and f_allowedTF(realTF1)
 bool newEvent2 = not na(event2) and (na(lastEvent2) or event2 != lastEvent2)
 
 if enableTF2 and newEvent2 and f_allowedTF(tf2)
+
     if showFVG
         f_createBox(
              bull2,
              top2,
              bottom2,
+             start2,
              "TF2",
              tf2BullText,
              tf2IFVGText
@@ -452,6 +476,7 @@ if enableTF3 and newEvent3 and f_allowedTF(tf3)
              bull3,
              top3,
              bottom3,
+             start3,
              "TF3",
              tf3BullText,
              tf3IFVGText
@@ -471,6 +496,7 @@ if enableTF4 and newEvent4 and f_allowedTF(tf4)
              bull4,
              top4,
              bottom4,
+             start4,
              "TF4",
              tf4BullText,
              tf4IFVGText
@@ -490,6 +516,7 @@ if enableTF5 and newEvent5 and f_allowedTF(tf5)
              bull5,
              top5,
              bottom5,
+             start5,
              "TF5",
              tf5BullText,
              tf5IFVGText
