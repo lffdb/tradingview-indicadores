@@ -394,7 +394,7 @@ f_createBox(
         float middlePrice = (top + bottom) / 2.0
 
         // Label um pouco antes da extremidade direita
-        int labelTime = endTime - (2 * tfSeconds * 1000)
+        int labelTime = startTime + int((endTime - startTime) * 0.90)
 
         newLabel := label.new(
              x=labelTime,
